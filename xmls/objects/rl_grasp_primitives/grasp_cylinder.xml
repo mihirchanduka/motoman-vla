@@ -1,0 +1,27 @@
+<mujoco model="grasp_cylinder">
+  <!--
+  Simple parametric object used for fast CPU MuJoCo grasping experiments.
+
+  Design intent:
+  - One free body with both a box and a cylinder geom "built in".
+  - We switch which shape is active by toggling geom collision + alpha.
+  - Scene reset code can also resize geoms by writing to `model.geom_size`.
+  -->
+  <default>
+    <default class="grasp_obj">
+      <geom density="600.0" solimp="0.9 0.95 0.001 0.0 0.0" solref="0.02 1.0" friction="1.0 0.5 0.0001"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="grasp_cyl_mat" rgba="0.10 0.30 0.85 1"/>
+  </asset>
+
+  <worldbody>
+    <body name="grasp_obj_body" childclass="grasp_obj" pos="0 0 0" quat="1 0 0 0">
+      <joint name="grasp_obj_free_joint" type="free"/>
+
+      <geom type="cylinder" size="0.06 0.06 0.0" contype="1" conaffinity="1" group="3" material="grasp_cyl_mat" rgba="0.10 0.30 0.85 1"/>
+    </body>
+  </worldbody>
+</mujoco>

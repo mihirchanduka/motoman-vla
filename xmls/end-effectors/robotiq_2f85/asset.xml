@@ -1,0 +1,59 @@
+<mujoco model="2f85">
+  <compiler angle="radian" meshdir="." autolimits="true"/>
+
+  <asset>
+    <material name="2f85_metal" rgba="0.58 0.58 0.58 1"/>
+    <material name="2f85_silicone" rgba="0.1882 0.1882 0.1882 1"/>
+    <material name="2f85_gray" rgba="0.4627 0.4627 0.4627 1"/>
+    <material name="2f85_black" rgba="0.149 0.149 0.149 1"/>
+
+    <mesh class="2f85" name="2f85_base_mount" file="assets/base_mount.stl"/>
+    <mesh class="2f85" name="2f85_base" file="assets/base.stl"/>
+    <mesh class="2f85" name="2f85_driver" file="assets/driver.stl"/>
+    <mesh class="2f85" name="2f85_coupler" file="assets/coupler.stl"/>
+    <mesh class="2f85" name="2f85_follower" file="assets/follower.stl"/>
+    <mesh class="2f85" name="2f85_pad" file="assets/pad.stl"/>
+    <mesh class="2f85" name="2f85_silicone_pad" file="assets/silicone_pad.stl"/>
+    <mesh class="2f85" name="2f85_spring_link" file="assets/spring_link.stl"/>
+  </asset>
+
+  <contact>
+    <exclude body1="2f85_base" body2="2f85_left_driver"/>
+    <exclude body1="2f85_base" body2="2f85_right_driver"/>
+    <exclude body1="2f85_base" body2="2f85_left_spring_link"/>
+    <exclude body1="2f85_base" body2="2f85_right_spring_link"/>
+    <exclude body1="2f85_right_coupler" body2="2f85_right_follower"/>
+    <exclude body1="2f85_left_coupler" body2="2f85_left_follower"/>
+  </contact>
+
+  <!--
+    This adds stability to the model by having a tendon that distributes the forces between both
+    joints, such that the equality constraint doesn't have to do that much work in order to equalize
+    both joints. Since both joints share the same sign, we split the force between both equally by
+    setting coef=0.5
+  -->
+  <tendon>
+    <fixed name="2f85_split">
+      <joint joint="2f85_right_driver_joint" coef="0.5"/>
+      <joint joint="2f85_left_driver_joint" coef="0.5"/>
+    </fixed>
+  </tendon>
+
+  <equality>
+    <connect anchor="0 0 0" body1="2f85_right_follower" body2="2f85_right_coupler" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+    <connect anchor="0 0 0" body1="2f85_left_follower" body2="2f85_left_coupler" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+    <joint joint1="2f85_right_driver_joint" joint2="2f85_left_driver_joint" polycoef="0 1 0 0 0" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+  </equality>
+
+  <!--
+    The general actuator below is a customized position actuator (with some damping) where
+    gainprm[0] != kp (see http://mujoco.org/book/modeling.html#position).
+    The reason why gainprm[0] != kp is because the control input range has to be re-scaled to
+    [0, 255]. The joint range is currently set at [0, 0.8], the control range is [0, 255] and
+    kp = 100. Tau = Kp * scale * control_input - Kp * error, max(Kp * scale * control_input) = 0.8,
+    hence scale = 0.8 * 100 / 255
+  -->
+  <actuator>
+    <general class="2f85" name="2f85_fingers_actuator" tendon="2f85_split" forcerange="-5 5" ctrlrange="0 255" gainprm="0.3137255 0 0" biasprm="0 -100 -10"/>
+  </actuator>
+</mujoco>

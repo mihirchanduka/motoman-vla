@@ -1,0 +1,5 @@
+<default>
+  <include file="../../../end-effectors/robotiq_2f85/1/default.xml" />
+  <include file="../../../end-effectors/robotiq_2f85/2/default.xml" />
+  <include file="../default.xml" />
+</default>

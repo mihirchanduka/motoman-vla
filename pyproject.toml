@@ -1,0 +1,21 @@
+[project]
+name = "motoman-vla"
+version = "0.1.0"
+description = "CoTinyVLA-style reasoning-before-acting Vision-Language-Action manipulation stack with DAgger for a single-arm Motoman SDA10F + Robotiq 2F-85 shelf cell in MuJoCo"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "transformers>=5.0",
+    "peft>=0.14",
+    "accelerate>=1.0",
+    "mujoco==3.3.4",
+    "numpy<2.3",
+    "scipy",
+    "pillow",
+    "tqdm",
+    "imageio[ffmpeg]",
+]
+
+[tool.uv]
+package = false

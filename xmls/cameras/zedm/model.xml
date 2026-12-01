@@ -1,0 +1,13 @@
+<mujoco model="motoman">
+  <compiler angle="radian" meshdir="." />
+  <asset>
+    <mesh name="zedm_mesh" file="zedm.stl"/>
+    <material name="zedm_black" rgba="0.18 0.161 0.176 1"/>
+  </asset>
+  <worldbody>
+    <body>
+      <geom type="mesh" mesh="zedm_mesh" contype="0" conaffinity="0" group="1" material="zedm_black"/>
+      <camera name="cam" pos="0 0 0" euler="1.57 0 0" ipd="0.063" fovy="102"/>
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,5 @@
+<default>
+  <default class="floor">
+    <geom mass="1.0" solimp="0.9 0.95 0.001" solref="0.02 1.0" friction="1.0 0.5 0.0001" />
+  </default>
+</default>

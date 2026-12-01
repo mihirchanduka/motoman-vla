@@ -1,0 +1,19 @@
+<mujoco model="grasp_box">
+  <default>
+    <default class="grasp_obj">
+      <geom density="600.0" solimp="0.9 0.95 0.001 0.0 0.0" solref="0.02 1.0" friction="1.0 0.5 0.0001"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="grasp_box_mat" rgba="0.80 0.80 0.80 1"/>
+  </asset>
+
+  <worldbody>
+    <body name="grasp_obj_body" childclass="grasp_obj" pos="0 0 0" quat="1 0 0 0">
+      <joint name="grasp_obj_free_joint" type="free"/>
+
+      <geom type="box" size="0.06 0.06 0.06" contype="1" conaffinity="1" group="1" material="grasp_box_mat" rgba="0.80 0.80 0.80 1"/>
+    </body>
+  </worldbody>
+</mujoco>

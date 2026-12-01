@@ -1,0 +1,14 @@
+<mujoco model="2f85">
+  <include file="asset.xml" />
+  <include file="../../objects/general/env/asset.xml" />
+  
+  <default>
+    <include file="default.xml"/>
+    <include file="../../objects/general/env/default.xml" />
+  </default>
+
+  <worldbody>
+    <include file="body.xml"/>
+    <include file="../../objects/general/env/body.xml" />
+  </worldbody>
+</mujoco>

@@ -1,0 +1,15 @@
+<default>
+  <default class="motoman_p_general">
+    <position kp="800" forcerange="-30 30"/>
+  </default>
+  <default class="motoman_p_RB">
+    <position kp="800" forcerange="-30 30"/>
+  </default>
+  <default class="motoman_p_T">
+    <position kp="800" forcerange="-18 18"/>
+  </default>
+  <default class="motoman_part">
+    <geom group="3" conaffinity="3" contype="3" density="10"/>
+    <joint armature="0.1" damping="50"/>
+  </default>
+</default>

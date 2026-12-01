@@ -1,0 +1,101 @@
+<worldbody>
+  <body name="motoman_base" euler="0 0 1.570795" childclass="motoman_part">
+    <geom pos="0 0 1.2" type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_base"/>
+    <geom pos="0 0 1.2" type="mesh" contype="2" conaffinity="2" material="motoman_urblue" mesh="motoman_c_base" name="motoman_c_base"/>
+    <body name="motoman_torso_link_b1" pos="0 0 1.2">
+      <joint name="motoman_torso_joint_b1" pos="0 0 0" axis="0 0 1" range="-2.96706 2.96706"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_linkgray" mesh="motoman_v_link_b1"/>
+      <geom type="mesh" contype="1" conaffinity="1" material="motoman_linkgray" mesh="motoman_c_link_b1" name="motoman_c_link_b1"/>
+      <body name="motoman_arm_left_link_1_s" pos="0.1 0.265 0" quat="0.707107 0.707107 0 0">
+        <joint name="motoman_arm_left_joint_1_s" pos="0 0 0" axis="0 0 -1" range="-3.14159 3.14159"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_s"/>
+        <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_s" name="motoman_c_left_link_s"/>
+        <body name="motoman_arm_left_link_2_l" quat="0.707107 -0.707107 0 0">
+          <joint name="motoman_arm_left_joint_2_l" pos="0 0 0" axis="0 0 -1" range="-1.91986 1.91986"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_linkgray" mesh="motoman_v_link_l"/>
+          <geom type="mesh" material="motoman_linkgray" mesh="motoman_c_link_l" name="motoman_c_left_link_l"/>
+          <body name="motoman_arm_left_link_3_e" pos="0 0.36 0" quat="0.707107 0.707107 0 0">
+            <joint name="motoman_arm_left_joint_3_e" pos="0 0 0" axis="0 0 -1" range="-2.96706 2.96706"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_e"/>
+            <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_e" name="motoman_c_left_link_e"/>
+            <body name="motoman_arm_left_link_4_u" quat="0.707107 -0.707107 0 0">
+              <joint name="motoman_arm_left_joint_4_u" pos="0 0 0" axis="0 0 1" range="-2.35619 2.35619"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_linkgray" mesh="motoman_v_link_u"/>
+              <geom type="mesh" material="motoman_linkgray" mesh="motoman_c_link_u" name="motoman_c_left_link_u"/>
+              <body name="motoman_arm_left_link_5_r" pos="0 0.36 0" quat="0.707107 0.707107 0 0">
+                <joint name="motoman_arm_left_joint_5_r" pos="0 0 0" axis="0 0 1" range="-3.14159 3.14159"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_r"/>
+                <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_r" name="motoman_c_left_link_r"/>
+                <body name="motoman_arm_left_link_6_b" quat="0.707107 -0.707107 0 0">
+                  <joint name="motoman_arm_left_joint_6_b" pos="0 0 0" axis="0 0 1" range="-1.91986 1.91986"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_linkgray" mesh="motoman_v_link_b"/>
+                  <geom type="mesh" material="motoman_linkgray" mesh="motoman_c_link_b" name="motoman_c_left_link_b"/>
+                  <body name="motoman_arm_left_link_7_t" pos="0 0.155 0" quat="0.707107 -0.707107 0 0">
+                    <joint name="motoman_arm_left_joint_7_t" pos="0 0 0" axis="0 0 -1" range="-3.14159 3.14159"/>
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_t"/>
+                    <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_t" name="motoman_c_left_link_t"/>
+                    <!-- left arm gripper -->
+                    <frame pos="0 0 0" gravcomp="1.0">
+                      <include file="../../../end-effectors/robotiq_2f85/1/body.xml" />
+                    </frame>
+                    <site name="motoman_left_ee" pos="0 0 0.135" size="0.01"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="motoman_arm_right_link_1_s" pos="0.1 -0.265 0" quat="0 0 -0.707107 -0.707107">
+        <joint name="motoman_arm_right_joint_1_s" pos="0 0 0" axis="0 0 1" range="-3.14159 3.14159"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_s"/>
+        <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_s" name="motoman_c_right_link_s"/>
+        <body name="motoman_arm_right_link_2_l" quat="0.707107 -0.707107 0 0">
+          <joint name="motoman_arm_right_joint_2_l" pos="0 0 0" axis="0 0 1" range="-1.91986 1.91986"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_linkgray" mesh="motoman_v_link_l"/>
+          <geom type="mesh" material="motoman_linkgray" mesh="motoman_c_link_l" name="motoman_c_right_link_l"/>
+          <body name="motoman_arm_right_link_3_e" pos="0 0.36 0" quat="0.707107 0.707107 0 0">
+            <joint name="motoman_arm_right_joint_3_e" pos="0 0 0" axis="0 0 1" range="-2.96706 2.96706"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_e"/>
+            <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_e" name="motoman_c_right_link_e"/>
+            <body name="motoman_arm_right_link_4_u" quat="0.707107 -0.707107 0 0">
+              <joint name="motoman_arm_right_joint_4_u" pos="0 0 0" axis="0 0 -1" range="-2.35619 2.35619"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_linkgray" mesh="motoman_v_link_u"/>
+              <geom type="mesh" material="motoman_linkgray" mesh="motoman_c_link_u" name="motoman_c_right_link_u"/>
+              <body name="motoman_arm_right_link_5_r" pos="0 0.36 0" quat="0.707107 0.707107 0 0">
+                <joint name="motoman_arm_right_joint_5_r" pos="0 0 0" axis="0 0 -1" range="-3.14159 3.14159"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_r"/>
+                <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_r" name="motoman_c_right_link_r"/>
+                <body name="motoman_arm_right_link_6_b" quat="0.707107 -0.707107 0 0">
+                  <joint name="motoman_arm_right_joint_6_b" pos="0 0 0" axis="0 0 -1" range="-1.91986 1.91986"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_linkgray" mesh="motoman_v_link_b"/>
+                  <geom type="mesh" material="motoman_linkgray" mesh="motoman_c_link_b" name="motoman_c_right_link_b"/>
+                  <body name="motoman_arm_right_link_7_t" pos="0 0.155 0" quat="0.707107 -0.707107 0 0">
+                    <joint name="motoman_arm_right_joint_7_t" pos="0 0 0" axis="0 0 1" range="-3.14159 3.14159"/>
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" material="motoman_urblue" mesh="motoman_v_link_t"/>
+                    <geom type="mesh" material="motoman_urblue" mesh="motoman_c_link_t" name="motoman_c_right_link_t"/>
+                    <!-- right arm gripper -->
+                    <frame pos="0 0 0" gravcomp="1.0">
+                      <include file="../../../end-effectors/robotiq_2f85/2/body.xml" />
+                    </frame>
+                    <site name="motoman_right_ee" pos="0 0 0.135" size="0.01"/>
+                    <!-- Wrist ZED Mini (camera "wrist_cam"), mounted on TOP of the wrist
+                         (link_7 -y side = up when the gripper is pitched down) so it
+                         stays above the objects instead of dipping into them.
+                         zedm's camera looks along the attach frame's +Y; euler x =
+                         pi/2 - 0.25 maps +Y onto the gripper's +Z reach direction,
+                         tilted ~14 deg toward the fingers. NOMINAL pose: match it to
+                         the physical mount / easy_handeye eye-on-hand calibration. -->
+                    <frame pos="0 -0.08 0.03" euler="1.3208 0 0">
+                      <attach model="zedm" prefix="wrist_" />
+                    </frame>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </body>
+</worldbody>

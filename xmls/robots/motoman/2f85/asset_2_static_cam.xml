@@ -1,0 +1,9 @@
+<mujoco model="motoman">
+  <include file="../../../end-effectors/robotiq_2f85/1/asset.xml" />
+  <include file="../../../end-effectors/robotiq_2f85/2/asset.xml" />
+  <include file="../asset.xml"/>
+
+  <asset>
+    <model name="zedm" file="../../../cameras/zedm/model.xml"/>
+  </asset>
+</mujoco>

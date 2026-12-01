@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+
+# Large generated datasets, checkpoints, logs, and debug media
+data/
+outputs/
+logs/
+debug/
+videos/
+
+# Simulator / editor / OS artifacts
+MUJOCO_LOG.TXT
+*.log
+*.bak
+.DS_Store
+.vscode/
+.idea/
