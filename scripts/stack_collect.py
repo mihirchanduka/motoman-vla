@@ -17,8 +17,8 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from cotiny_export import colors_of, plan_text, think_labels
 from motoman_vla import config as C
+from motoman_vla.labels import colors_of, plan_text, think_labels
 
 _ENV = None
 

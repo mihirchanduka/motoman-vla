@@ -94,9 +94,9 @@ def main():
     ap.add_argument("--runner-opts", default="", help="CoTinyRunner options, e.g. n_samples=5")
     args = ap.parse_args()
     env = MotomanShelfEnv()
-    from motoman_vla.cotiny import CoTinyRunner
+    from motoman_vla.cotiny import CoTinyRunner, parse_runner_opts
     path = args.policy[len("cotiny:"):] if args.policy.startswith("cotiny:") else args.policy
-    opts = {k: int(v) for k, v in (kv.split("=") for kv in args.runner_opts.split(",") if kv)}
+    opts = parse_runner_opts(args.runner_opts)
     runner = CoTinyRunner(path, device=args.device, n_action_steps=args.n_action_steps, **opts)
     name = args.name or Path(path).parent.name
     out = Path(args.out) / name

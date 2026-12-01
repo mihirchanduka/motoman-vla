@@ -243,26 +243,72 @@ class Normalizer:
         return a * self.as_ + self.am
 
 
+def parse_runner_opts(spec: str) -> dict:
+    opts = {}
+    for kv in spec.split(","):
+        kv = kv.strip()
+        if not kv:
+            continue
+        k, v = kv.split("=", 1)
+        if v.lower() in ("true", "false"):
+            opts[k] = v.lower() == "true"
+        else:
+            try:
+                opts[k] = int(v)
+            except ValueError:
+                opts[k] = v
+    return opts
+
+
 class CoTinyRunner:
     def __init__(self, path: str, device: str = "cuda", n_action_steps: int = CHUNK, max_new_tokens: int = 48,
-                 snap_grip: bool = True, head_every: int = 0, n_samples: int = 1, grip_confirm: bool = False):
-
+                 snap_grip: bool = True, n_samples: int = 1, agg: str = "medoid", single_pass: bool = True):
         from collections import deque
 
+        if agg not in ("medoid", "median"):
+            raise ValueError(f"unknown agg: {agg}")
         self.device, self.n = device, min(n_action_steps, CHUNK)
         self.model = CoTinyPolicy.load(Path(path), device=device)
         self.processor = make_processor()
         self.norm = Normalizer(self.model.cfg["stats"])
         self.max_new = max_new_tokens
         self.snap_grip = snap_grip
-        self.head_every, self.n_samples, self.grip_confirm = head_every, max(1, n_samples), grip_confirm
+        self.n_samples = max(1, n_samples)
+        self.agg = agg
+        self.single_pass = single_pass
         self.hist = deque(maxlen=HIST + 1)
+        self.latencies_ms: list[tuple[bool, float, float, float]] = []
         self.reset()
 
     def reset(self):
         self.hist.clear()
         self.queue, self.plan, self.last_text = [], None, ""
-        self._h, self._since_vlm, self._prev_want, self._closed = None, 0, False, False
+        self._h, self._since_vlm = None, 0
+
+    def reset_stats(self):
+        self.latencies_ms.clear()
+
+    def latency_summary(self) -> dict | None:
+        if not self.latencies_ms:
+            return None
+        vlm = np.array([x[1] for x in self.latencies_ms], dtype=np.float64)
+        head = np.array([x[2] for x in self.latencies_ms], dtype=np.float64)
+        tot = np.array([x[3] for x in self.latencies_ms], dtype=np.float64)
+        first = np.array([x[3] for x in self.latencies_ms if x[0]], dtype=np.float64)
+        steady = np.array([x[3] for x in self.latencies_ms if not x[0]], dtype=np.float64)
+        return {
+            "replans": len(self.latencies_ms),
+            "total_median_ms": round(float(np.median(tot)), 1),
+            "total_p95_ms": round(float(np.percentile(tot, 95)), 1),
+            "vlm_median_ms": round(float(np.median(vlm)), 1),
+            "head_median_ms": round(float(np.median(head)), 1),
+            "first_replan_median_ms": round(float(np.median(first)), 1) if len(first) else None,
+            "steady_replan_median_ms": round(float(np.median(steady)), 1) if len(steady) else None,
+        }
+
+    def _sync(self):
+        if self.device == "cuda":
+            torch.cuda.synchronize()
 
     @staticmethod
     def _prep(img: np.ndarray):
@@ -277,28 +323,57 @@ class CoTinyRunner:
 
     @torch.no_grad()
     def _infer(self, obs: dict, instruction: str) -> np.ndarray:
+        import time
+
+        is_first = self.plan is None
         old, cur = self.hist[0], self.hist[-1]
         images = [old[c] for c in CAMS] + [cur[c] for c in CAMS]
         prefix = f"Plan: {self.plan}\nNow:" if self.plan else "Plan:"
+        self._sync()
+        t0 = time.perf_counter()
         enc = encode(self.processor, [images], [instruction], prefix=[prefix])
         gen_in = {k: v.to(self.device) for k, v in enc.items() if k != "act_pos"}
         with torch.autocast("cuda", dtype=torch.float16, enabled=self.device == "cuda"):
-            ids = self.model.vlm.generate(**gen_in, max_new_tokens=self.max_new, do_sample=False,
-                                          stop_strings=["Act:"], tokenizer=self.processor.tokenizer)
+            out = self.model.vlm.generate(
+                **gen_in, max_new_tokens=self.max_new, do_sample=False,
+                stop_strings=["Act:"], tokenizer=self.processor.tokenizer,
+                return_dict_in_generate=True, use_cache=True,
+            )
+        ids = out.sequences
         gen = self.processor.tokenizer.decode(ids[0, gen_in["input_ids"].shape[1]:], skip_special_tokens=True)
-        text = prefix + gen
-        if "Act:" in text:
-            text = text[: text.index("Act:") + len("Act:")]
+        raw_text = prefix + gen
+        exact_stop = raw_text.endswith("Act:")
+        if "Act:" in raw_text:
+            text = raw_text[: raw_text.index("Act:") + len("Act:")]
         else:
-            text = text.rstrip() + "\nAct:"
+            text = raw_text.rstrip() + "\nAct:"
         if self.plan is None and "\nNow:" in text:
             self.plan = text[len("Plan:"): text.index("\nNow:")].strip()
         self.last_text = text
-        enc = encode(self.processor, [images], [instruction], prefix=[text])
-        batch = {k: v.to(self.device) for k, v in enc.items()}
-        with torch.autocast("cuda", dtype=torch.float16, enabled=self.device == "cuda"):
-            _, self._h = self.model.features(batch, vlm_grad=False)
-        return self._head(obs)
+
+        if self.single_pass and exact_stop and out.past_key_values is not None:
+            mask = torch.ones((1, ids.shape[1]), dtype=torch.long, device=self.device)
+            cache_pos = torch.tensor([ids.shape[1] - 1], dtype=torch.long, device=self.device)
+            with torch.autocast("cuda", dtype=torch.float16, enabled=self.device == "cuda"):
+                step_in = self.model.vlm.prepare_inputs_for_generation(
+                    ids, past_key_values=out.past_key_values, attention_mask=mask,
+                    cache_position=cache_pos, use_cache=True,
+                )
+                f1 = self.model.vlm(**step_in, output_hidden_states=True)
+                self._h = f1.hidden_states[-1][:, -1, :]
+        else:
+            enc2 = encode(self.processor, [images], [instruction], prefix=[text])
+            batch = {k: v.to(self.device) for k, v in enc2.items()}
+            with torch.autocast("cuda", dtype=torch.float16, enabled=self.device == "cuda"):
+                _, self._h = self.model.features(batch, vlm_grad=False)
+
+        self._sync()
+        t1 = time.perf_counter()
+        chunk = self._head(obs)
+        self._sync()
+        t2 = time.perf_counter()
+        self.latencies_ms.append((is_first, (t1 - t0) * 1000.0, (t2 - t1) * 1000.0, (t2 - t0) * 1000.0))
+        return chunk
 
     @torch.no_grad()
     def _head(self, obs: dict) -> np.ndarray:
@@ -309,13 +384,13 @@ class CoTinyRunner:
         a = self.norm.unaction(pred)
         if self.snap_grip:
             a[..., 7] = (a[..., 7] > 0.5).astype(a.dtype)
+        if k == 1:
+            return a[0]
+        if self.agg == "medoid":
+            d = np.linalg.norm(a[:, None, :, :7] - a[None, :, :, :7], axis=(-2, -1)).sum(axis=1)
+            return a[int(np.argmin(d))]
         out = np.median(a, axis=0)
         out[:, 7] = (a[..., 7].mean(0) > 0.5).astype(a.dtype) if self.snap_grip else a[..., 7].mean(0)
-        if self.grip_confirm:
-            want = bool((out[: self.n, 7] > 0.5).any())
-            if want and not self._closed and not self._prev_want:
-                out[:, 7] = 0.0
-            self._prev_want = want
         return out
 
     def act(self, obs: dict, instruction: str) -> np.ndarray:
@@ -325,9 +400,6 @@ class CoTinyRunner:
         if not self.queue:
             self.queue = list(self._infer(obs, instruction)[: self.n])
             self._since_vlm = 0
-        elif self.head_every and self._since_vlm % self.head_every == 0:
-            self.queue = list(self._head(obs)[: self.n - self._since_vlm])
         a = self.queue.pop(0).astype(np.float32)
         self._since_vlm += 1
-        self._closed = a[7] > 0.5
         return a

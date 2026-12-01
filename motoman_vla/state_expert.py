@@ -11,13 +11,48 @@ from .env import MotomanShelfEnv
 from scipy.spatial.transform import Rotation as Rot
 from scipy.spatial.transform import Slerp
 
-from .expert import Segment, _minjerk, grasp_yaw
 from .ik import ArmIK, grasp_rotation
 
 EMPTY = -1
 HALF = C.CUBE_HALF
 CORRIDOR_ANG = np.deg2rad(8.0)
 CORRIDOR_POS = 0.012
+RIGHT_SHOULDER_XY = np.array([0.27, 0.30])
+
+
+def _minjerk(tau: float) -> float:
+    tau = min(max(tau, 0.0), 1.0)
+    return tau**3 * (10 - 15 * tau + 6 * tau**2)
+
+
+def _wrap(a: float) -> float:
+    return (a + np.pi) % (2 * np.pi) - np.pi
+
+
+@dataclass
+class Segment:
+    duration: float
+    p0: np.ndarray
+    p1: np.ndarray
+    R0: np.ndarray
+    R1: np.ndarray
+    grip: float
+
+    def pose(self, t: float) -> tuple[np.ndarray, np.ndarray]:
+        s = _minjerk(t / self.duration) if self.duration > 0 else 1.0
+        p = (1 - s) * self.p0 + s * self.p1
+        if np.allclose(self.R0, self.R1):
+            return p, self.R1
+        rots = Rot.from_matrix(np.stack([self.R0, self.R1]))
+        return p, Slerp([0, 1], rots)([s]).as_matrix()[0]
+
+
+def grasp_yaw(cube_xy: np.ndarray, cube_yaw: float) -> float:
+    d = cube_xy - RIGHT_SHOULDER_XY
+    natural = np.arctan2(d[0], d[1])
+    candidates = [_wrap(-cube_yaw + k * np.pi / 2) for k in range(-2, 3)]
+    candidates = [c for c in candidates if abs(c) <= np.deg2rad(45) + 1e-6]
+    return min(candidates, key=lambda c: abs(_wrap(c - natural)))
 
 
 def _angle(Ra: np.ndarray, Rb: np.ndarray) -> float:

@@ -18,8 +18,8 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 from motoman_vla import config as C
+from motoman_vla.labels import colors_of, plan_text, think_labels
 from cotiny_drop_idle import keep_mask
-from cotiny_export import colors_of, plan_text, think_labels
 
 CAMS = ["right_cam", "wrist_cam"]
 PY = sys.executable
@@ -123,7 +123,7 @@ def to_cache(r: dict, rnd: int, agg: Path, size: int) -> dict | None:
 
 
 def rollouts(args, rnd: int, policy_dir: str, agg: Path) -> dict:
-    from motoman_vla.cotiny import CoTinyRunner
+    from motoman_vla.cotiny import CoTinyRunner, parse_runner_opts
     from motoman_vla.dagger import run_dagger_episode
     from motoman_vla.env import MotomanShelfEnv
 
@@ -132,7 +132,7 @@ def rollouts(args, rnd: int, policy_dir: str, agg: Path) -> dict:
     done = [json.loads(l) for l in prog.read_text().splitlines()] if prog.exists() else []
     todo = [i for i in range(args.episodes) if i not in {d["episode"] for d in done}]
     env = MotomanShelfEnv()
-    opts = {k: int(v) for k, v in (kv.split("=") for kv in args.runner_opts.split(",") if kv)}
+    opts = parse_runner_opts(args.runner_opts)
     runner = CoTinyRunner(policy_dir, device=args.device, n_action_steps=args.n_action_steps, **opts)
     watcher = Watcher(env, rnd, args.watch_speed) if args.watch else None
     t0 = time.time()
