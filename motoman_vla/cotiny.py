@@ -187,20 +187,23 @@ class CoTinyPolicy(nn.Module):
                                                           "head": self.heads.kind, "stats": stats, **(extra or {})}, indent=1))
 
     @classmethod
-    def load(cls, d: Path, device="cuda", dtype=torch.float32):
+    def load(cls, d: Path, device="cuda", dtype=None):
         from peft import PeftModel
         from transformers import AutoModelForImageTextToText
 
+        if dtype is None:
+            dtype = torch.float16 if device == "cuda" else torch.float32
         cfg = json.loads((d / "cotiny_config.json").read_text())
         self = cls.__new__(cls)
         nn.Module.__init__(self)
         vlm = AutoModelForImageTextToText.from_pretrained(cfg["base"], dtype=dtype)
-        self.vlm = PeftModel.from_pretrained(vlm, d / "lora").merge_and_unload()
+        self.vlm = PeftModel.from_pretrained(vlm, d / "lora").merge_and_unload().to(device=device, dtype=dtype)
         self.heads = HEADS[cfg.get("head", "reg")](vlm.config.text_config.hidden_size)
         self.heads.load_state_dict(torch.load(d / "heads.pt", map_location="cpu", weights_only=True))
+        self.heads = self.heads.to(device=device, dtype=torch.float32)
         self.lm_head = lambda: self.vlm.lm_head
         self.cfg = cfg
-        return self.to(device).eval()
+        return self.eval()
 
 
 def encode(processor, batch_images: list[list], instructions: list[str], plans: list[str] | None = None,
@@ -241,6 +244,25 @@ class Normalizer:
 
     def unaction(self, a):
         return a * self.as_ + self.am
+
+
+def summarize_latencies(latencies_ms: list[tuple[bool, float, float, float]]) -> dict | None:
+    if not latencies_ms:
+        return None
+    vlm = np.array([x[1] for x in latencies_ms], dtype=np.float64)
+    head = np.array([x[2] for x in latencies_ms], dtype=np.float64)
+    tot = np.array([x[3] for x in latencies_ms], dtype=np.float64)
+    first = np.array([x[3] for x in latencies_ms if x[0]], dtype=np.float64)
+    steady = np.array([x[3] for x in latencies_ms if not x[0]], dtype=np.float64)
+    return {
+        "replans": len(latencies_ms),
+        "total_median_ms": round(float(np.median(tot)), 1),
+        "total_p95_ms": round(float(np.percentile(tot, 95)), 1),
+        "vlm_median_ms": round(float(np.median(vlm)), 1),
+        "head_median_ms": round(float(np.median(head)), 1),
+        "first_replan_median_ms": round(float(np.median(first)), 1) if len(first) else None,
+        "steady_replan_median_ms": round(float(np.median(steady)), 1) if len(steady) else None,
+    }
 
 
 def parse_runner_opts(spec: str) -> dict:
@@ -289,22 +311,7 @@ class CoTinyRunner:
         self.latencies_ms.clear()
 
     def latency_summary(self) -> dict | None:
-        if not self.latencies_ms:
-            return None
-        vlm = np.array([x[1] for x in self.latencies_ms], dtype=np.float64)
-        head = np.array([x[2] for x in self.latencies_ms], dtype=np.float64)
-        tot = np.array([x[3] for x in self.latencies_ms], dtype=np.float64)
-        first = np.array([x[3] for x in self.latencies_ms if x[0]], dtype=np.float64)
-        steady = np.array([x[3] for x in self.latencies_ms if not x[0]], dtype=np.float64)
-        return {
-            "replans": len(self.latencies_ms),
-            "total_median_ms": round(float(np.median(tot)), 1),
-            "total_p95_ms": round(float(np.percentile(tot, 95)), 1),
-            "vlm_median_ms": round(float(np.median(vlm)), 1),
-            "head_median_ms": round(float(np.median(head)), 1),
-            "first_replan_median_ms": round(float(np.median(first)), 1) if len(first) else None,
-            "steady_replan_median_ms": round(float(np.median(steady)), 1) if len(steady) else None,
-        }
+        return summarize_latencies(self.latencies_ms)
 
     def _sync(self):
         if self.device == "cuda":

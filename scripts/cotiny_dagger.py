@@ -122,7 +122,7 @@ def to_cache(r: dict, rnd: int, agg: Path, size: int) -> dict | None:
             "trigger": r["trigger"], "seed": r["seed"], "order": r["order"]}
 
 
-def rollouts(args, rnd: int, policy_dir: str, agg: Path) -> dict:
+def collect_episodes(args, rnd: int, policy_dir: str, agg: Path) -> dict:
     from motoman_vla.cotiny import CoTinyRunner, parse_runner_opts
     from motoman_vla.dagger import run_dagger_episode
     from motoman_vla.env import MotomanShelfEnv
@@ -182,7 +182,7 @@ def rollouts(args, rnd: int, policy_dir: str, agg: Path) -> dict:
                "stage_at_trigger": dict(Counter(str(d.get("stage_at_trigger")) for d in plannable if d["trigger"])),
                "expert_prefix_episodes": len(pre), "policy_success_after_prefix": sum(d["policy_success"] for d in pre),
                "kept_episodes": sum(d["kept_frames"] > 0 for d in done), "kept_frames": sum(d["kept_frames"] for d in done)}
-    (out / f"round{rnd}_rollouts.json").write_text(json.dumps({"summary": summary, "episodes": done}, indent=1))
+    (out / f"round{rnd}_episodes.json").write_text(json.dumps({"summary": summary, "episodes": done}, indent=1))
     return summary
 
 
@@ -239,14 +239,14 @@ def main():
     ap.add_argument("--eval-layouts", type=int, default=10)
     ap.add_argument("--expert-stages", type=int, default=0,
                     help="expert places this many cubes before the policy takes over (aims corrections at later cubes)")
-    ap.add_argument("--expert-frac", type=float, default=1.0, help="fraction of rollouts that get the expert prefix")
+    ap.add_argument("--expert-frac", type=float, default=1.0, help="fraction of episodes that get the expert prefix")
     ap.add_argument("--eval-expert-stages", type=int, default=0, help="also eval starting after this many expert-placed cubes")
     ap.add_argument("--eval-x-layouts", type=int, default=10)
     ap.add_argument("--runner-opts", default="", help="CoTiny inference options for the evals (stack_eval.py --runner-opts)")
     ap.add_argument("--size", type=int, default=192)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--watch", action="store_true")
-    ap.add_argument("--device", default="cuda", help="rollout device (cpu only for smoke tests)")
+    ap.add_argument("--device", default="cuda", help="inference device (cpu only for smoke tests)")
     ap.add_argument("--watch-speed", type=float, default=1.0)
     args = ap.parse_args()
     out, agg = Path(args.out), Path(args.agg)
@@ -257,17 +257,17 @@ def main():
         (agg / "index.json").unlink()
         shutil.copy(Path(args.base) / "index.json", agg / "index.json")
     sp = out / "state.json"
-    state = json.loads(sp.read_text()) if sp.exists() else {"round": 1, "step": "rollout", "policy": args.init, "history": []}
+    state = json.loads(sp.read_text()) if sp.exists() else {"round": 1, "step": "collect", "policy": args.init, "history": []}
 
     def save():
         sp.write_text(json.dumps(state, indent=1))
 
     while state["round"] <= args.rounds:
         rnd = state["round"]
-        if state["step"] == "rollout":
-            print(f"== round {rnd}: rollouts with {state['policy']} ({time.ctime()})", flush=True)
-            state["last_rollout"] = rollouts(args, rnd, state["policy"], agg)
-            print(f"   {json.dumps(state['last_rollout'])}", flush=True)
+        if state["step"] == "collect":
+            print(f"== round {rnd}: collecting episodes with {state['policy']} ({time.ctime()})", flush=True)
+            state["last_collect"] = collect_episodes(args, rnd, state["policy"], agg)
+            print(f"   {json.dumps(state['last_collect'])}", flush=True)
             state["step"] = "train"
             save()
         if state["step"] == "train":
@@ -281,9 +281,9 @@ def main():
             print(f"   {json.dumps(state['last_eval'])}", flush=True)
             state["step"] = "next"
             save()
-        state["history"].append({"round": rnd, "rollout": state.pop("last_rollout", None),
+        state["history"].append({"round": rnd, "collect": state.pop("last_collect", None),
                                  "eval": state.pop("last_eval", None), "policy": state["policy"]})
-        state["round"], state["step"] = rnd + 1, "rollout"
+        state["round"], state["step"] = rnd + 1, "collect"
         save()
     print("CoTiny DAgger done:", json.dumps(state["history"], indent=1), flush=True)
 

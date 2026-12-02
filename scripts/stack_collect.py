@@ -36,7 +36,7 @@ def _jpeg(img: np.ndarray, size: int) -> bytes:
     return buf.getvalue()
 
 
-def _rollout(job):
+def _collect_episode(job):
     from motoman_vla.stack_data import run_stack_episode
 
     seed, kind, mode, order, size = job
@@ -104,10 +104,10 @@ def main():
 
     def results(pool):
         gen = jobs()
-        inflight = deque(pool.apply_async(_rollout, (next(gen),)) for _ in range(2 * args.workers))
+        inflight = deque(pool.apply_async(_collect_episode, (next(gen),)) for _ in range(2 * args.workers))
         while True:
             res = inflight.popleft().get()
-            inflight.append(pool.apply_async(_rollout, (next(gen),)))
+            inflight.append(pool.apply_async(_collect_episode, (next(gen),)))
             yield res
 
     kept, tried, rejected = Counter(), 0, Counter()
